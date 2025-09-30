@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CanteenExpress - Food Ordering App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#10b981',
+                        accent: '#f59e0b',
+                        campus: {
+                            blue: '#6366f1',
+                            green: '#22c55e',
+                            yellow: '#eab308',
+                            red: '#ef4444'
+                        },
+                        futuristic: {
+                            blue: '#0ff',
+                            purple: '#a855f7',
+                            dark: '#0f172a',
+                            card: '#1e293b'
+                        }
+                    },
+                    animation: {
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'scan': 'scan 3s linear infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-slow': 'bounce 3s infinite',
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-in': 'slideIn 0.5s ease-out',
+                        'tada': 'tada 1s ease-in-out'
+                    },
+                    keyframes: {
+                        glow: {
+                            '0%': { boxShadow: '0 0 5px #0ff, 0 0 10px #0ff, 0 0 15px #0ff, 0 0 20px #0ff' },
+                            '100%': { boxShadow: '0 0 10px #0ff, 0 0 20px #0ff, 0 0 30px #0ff, 0 0 40px #0ff' }
+                        },
+                        scan: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100%)' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' }
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' }
+                        },
+                        slideIn: {
+                            '0%': { transform: 'translateX(-100%)', opacity: '0' },
+                            '100%': { transform: 'translateX(0)', opacity: '1' }
+                        },
+                        tada: {
+                            '0%': { transform: 'scale(1)' },
+                            '10%, 20%': { transform: 'scale(0.9) rotate(-3deg)' },
+                            '30%, 50%, 70%, 90%': { transform: 'scale(1.1) rotate(3deg)' },
+                            '40%, 60%, 80%': { transform: 'scale(1.1) rotate(-3deg)' },
+                            '100%': { transform: 'scale(1) rotate(0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom styles for receipt and other elements */
+        .receipt-container {
+            width: 300px;
+            padding: 20px;
+            background: linear-gradient(145deg, #0f172a, #1e293b);
+            color: #e2e8f0;
+            margin: 20px auto;
+            font-family: 'Courier New', monospace;
+            border: 1px solid #334155;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .receipt-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #0ff, transparent);
+        }
+
+        .receipt-container::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(transparent 0%, rgba(0, 255, 255, 0.05) 50%, transparent 100%);
+            pointer-events: none;
+            z-index: 1;
+            animation: scan 3s linear infinite;
+        }
+
+        .receipt-header {
+            text-align: center;
+            border-bottom: 1px dashed #4ade80;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .receipt-header h2 {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #0ff, #4ade80);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .receipt-header p {
+            color: #94a3b8;
+            margin: 5px 0;
+        }
+
+        .receipt-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 5px 0;
+            border-bottom: 1px dotted #334155;
+        }
+
+        .receipt-total {
+            border-top: 2px solid #4ade80;
+            margin-top: 15px;
+            padding-top: 10px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.1rem;
+            color: #0ff;
+        }
+
+        .receipt-footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.8em;
+            color: #94a3b8;
+            border-top: 1px dashed #4ade80;
+            padding-top: 10px;
+        }
+
+        .receipt-barcode {
+            display: flex;
+            justify-content: center;
+            margin: 15px 0;
+        }
+
+        .barcode {
+            height: 50px;
+            width: 150px;
+            background: linear-gradient(90deg, #0f172a 0%, #0f172a 5%, #0ff 5%, #0ff 10%, #0f172a 10%, #0f172a 15%, #0ff 15%, #0ff 20%, #0f172a 20%, #0f172a 25%, #0ff 25%, #0ff 30%, #0f172a 30%, #0f172a 35%, #0ff 35%, #0ff 40%, #0f172a 40%, #0f172a 45%, #0ff 45%, #0ff 50%, #0f172a 50%, #0f172a 55%, #0ff 55%, #0ff 60%, #0f172a 60%, #0f172a 65%, #0ff 65%, #0ff 70%, #0f172a 70%, #0f172a 75%, #0ff 75%, #0ff 80%, #0f172a 80%, #0f172a 85%, #0ff 85%, #0ff 90%, #0f172a 90%, #0f172a 95%, #0ff 95%, #0ff 100%);
+            position: relative;
+        }
+
+        .barcode::before,
+        .barcode::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #0ff;
+        }
+
+        .barcode::before {
+            top: 15px;
+        }
+
+        .barcode::after {
+            bottom: 15px;
+        }
+
+        .payment-option {
+            transition: all 0.3s ease;
+        }
+
+        .payment-option:hover {
+            transform: translateY(-2px);
+        }
+
+        .payment-option.selected {
+            border-color: #27ae60;
+            background-color: #f0fff4;
+        }
+
+        /* Print-specific styles */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+
+            #receipt,
+            #receipt * {
+                visibility: visible;
+            }
+
+            #receipt {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none;
+                border: none;
+            }
+
+            .receipt-container::after {
+                display: none;
+            }
+        }
+
+        /* Custom animated background */
+        .animated-bg {
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+
+        @keyframes gradient {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        /* Floating elements */
+        .floating-element {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        /* Custom scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #c5c5c5;
+            border-radius: 10px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-4 animated-bg">
+    <!-- Floating elements in background -->
+    <div class="fixed top-1/4 left-1/4 w-20 h-20 bg-yellow-300 rounded-full opacity-20 floating-element"></div>
+    <div class="fixed top-1/3 right-1/4 w-16 h-16 bg-green-300 rounded-full opacity-20 floating-element"
+        style="animation-delay: 1s;"></div>
+    <div class="fixed bottom-1/4 left-1/3 w-24 h-24 bg-blue-300 rounded-full opacity-20 floating-element"
+        style="animation-delay: 2s;"></div>
+    <div class="fixed bottom-1/3 right-1/3 w-12 h-12 bg-red-300 rounded-full opacity-20 floating-element"
+        style="animation-delay: 3s;"></div>
+    <div
+        class="w-full max-w-md bg-white/90 backdrop-blur-md rounded-2xl shadow-2xl overflow-hidden transform transition-all duration-300 hover:scale-[1.01]">
+        <!-- Header with animation -->
+        <header
+            class="bg-gradient-to-r from-campus-blue to-campus-purple text-white py-5 text-center relative overflow-hidden">
+            <div class="absolute inset-0 bg-white/10 animate-pulse-slow"></div>
+            <h1 class="text-3xl font-bold relative z-10 animate-fade-in">CanteenExpress</h1>
+            <p class="text-sm mt-1 opacity-90 relative z-10">Student Food Ordering System</p>
+            <!-- Animated icons -->
+            <div class="absolute -top-2 -left-2 text-white/30 text-4xl animate-bounce-slow">
+                <i class="fas fa-utensils"></i>
+            </div>
+            <div class="absolute -bottom-2 -right-2 text-white/30 text-4xl animate-bounce-slow"
+                style="animation-delay: 0.5s;">
+                <i class="fas fa-burger"></i>
+            </div>
+        </header>
+        <!-- Menu Screen -->
+        <section id="menu-screen" class="p-5 animate-fade-in">
+            <!-- Search Bar -->
+            <div class="mb-5 relative animate-slide-in">
+                <input type="text" id="search-input" placeholder="Search for food..."
+                    class="w-full p-4 border border-gray-300 rounded-xl pl-12 focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-300 shadow-sm">
+                <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+            </div>
+            <ul id="menu-list" class="space-y-4 max-h-80 overflow-y-auto custom-scrollbar pr-2">
+                <!-- Menu items inserted by JS -->
+            </ul>
+            <button
+                class="view-cart-btn w-full bg-gradient-to-r from-campus-green to-green-600 text-white py-3 px-4 rounded-xl mt-5 font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-300 flex items-center justify-center shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                id="view-cart-btn">
+                <i class="fas fa-shopping-cart mr-2"></i> View Cart (<span id="cart-count">0</span>)
+            </button>
+        </section>
+        <!-- Cart Screen -->
+        <section id="cart-screen" class="p-5 hidden animate-slide-in">
+            <h2 class="text-2xl font-bold mb-5 flex items-center">
+                <i class="fas fa-shopping-cart text-campus-blue mr-2"></i> Your Cart
+            </h2>
+            <ul id="cart-list" class="mb-5 max-h-60 overflow-y-auto custom-scrollbar pr-2">
+                <!-- Cart items inserted by JS -->
+            </ul>
+            <div class="total text-lg font-bold text-right mb-5 p-3 bg-gradient-to-r from-gray-100 to-gray-200 rounded-xl shadow-inner"
+                id="cart-total">Total: PHP 0.00</div>
+            <button
+                class="pay-btn w-full bg-gradient-to-r from-campus-blue to-blue-600 text-white py-3 px-4 rounded-xl font-semibold hover:from-blue-600 hover:to-blue-700 transition-all duration-300 disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                id="pay-now-btn" disabled>
+                <i class="fas fa-credit-card mr-2"></i> Proceed to Payment
+            </button>
+            <button
+                class="back-btn w-full bg-gradient-to-r from-gray-400 to-gray-500 text-white py-2 px-4 rounded-xl mt-3 font-semibold hover:from-gray-500 hover:to-gray-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                id="cart-back-btn">
+                <i class="fas fa-arrow-left mr-2"></i> Back to Menu
+            </button>
+        </section>
+        <!-- Payment Method Screen -->
+        <section id="payment-method-screen" class="p-5 hidden animate-slide-in">
+            <h2 class="text-2xl font-bold mb-5 flex items-center">
+                <i class="fas fa-credit-card text-campus-purple mr-2"></i> Select Payment Method
+            </h2>
+            <div class="space-y-4 mb-6">
+                <div class="payment-option border-2 border-gray-200 rounded-xl p-4 cursor-pointer hover:border-campus-blue transition-all duration-300 transform hover:-translate-y-0.5 shadow-md hover:shadow-lg"
+                    data-method="gcash">
+                    <div class="flex items-center">
+                        <div
+                            class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center mr-3 shadow-inner">
+                            <i class="fas fa-mobile-alt text-purple-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold">GCASH</h3>
+                            <p class="text-sm text-gray-600">Pay with your GCASH account</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="payment-option border-2 border-gray-200 rounded-xl p-4 cursor-pointer hover:border-campus-green transition-all duration-300 transform hover:-translate-y-0.5 shadow-md hover:shadow-lg"
+                    data-method="cash">
+                    <div class="flex items-center">
+                        <div
+                            class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mr-3 shadow-inner">
+                            <i class="fas fa-money-bill-wave text-green-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold">Cash on Delivery</h3>
+                            <p class="text-sm text-gray-600">Pay when you receive your order</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button
+                class="continue-payment-btn w-full bg-gradient-to-r from-campus-green to-green-600 text-white py-3 px-4 rounded-xl font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-300 disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                id="continue-payment-btn" disabled>
+                Continue to Payment
+            </button>
+            <button
+                class="back-btn w-full bg-gradient-to-r from-gray-400 to-gray-500 text-white py-2 px-4 rounded-xl mt-3 font-semibold hover:from-gray-500 hover:to-gray-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                id="payment-method-back-btn">
+                <i class="fas fa-arrow-left mr-2"></i> Back to Cart
+            </button>
+        </section>
+        <!-- Payment Screen -->
+        <section id="payment-screen" class="p-5 hidden animate-slide-in">
+            <h2 class="text-2xl font-bold mb-5 flex items-center" id="payment-title">
+                <i class="fas fa-money-bill-wave text-campus-green mr-2"></i> Payment
+            </h2>
+            <div id="gcash-payment" class="hidden">
+                <div class="bg-purple-50 p-5 rounded-xl mb-5 shadow-inner border border-purple-100">
+                    <div class="text-center mb-4">
+                        <div
+                            class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-2 shadow-md">
+                            <i class="fas fa-mobile-alt text-purple-600 text-2xl"></i>
+                        </div>
+                        <h3 class="font-semibold">GCASH Payment</h3>
+                        <p class="text-sm text-gray-600">Send payment to 0917-123-4567</p>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">GCASH Number</label>
+                        <input type="tel"
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300"
+                            placeholder="Enter your GCASH number">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Reference Number</label>
+                        <input type="text"
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300"
+                            id="gcash-reference" placeholder="Enter reference number">
+                    </div>
+                </div>
+            </div>
+            <div id="cash-payment" class="hidden">
+                <div class="bg-green-50 p-5 rounded-xl mb-5 shadow-inner border border-green-100">
+                    <div class="text-center mb-4">
+                        <div
+                            class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2 shadow-md">
+                            <i class="fas fa-money-bill-wave text-green-600 text-2xl"></i>
+                        </div>
+                        <h3 class="font-semibold">Cash on Delivery</h3>
+                        <p class="text-sm text-gray-600">Please prepare exact amount</p>
+                    </div>
+                    <div class="text-center py-3 bg-yellow-100 rounded-lg mb-4 border border-yellow-200 shadow-sm">
+                        <p class="font-semibold">Amount to pay: <span id="cash-amount"
+                                class="text-green-700" &#8369> ₱ 0.00</span></p>
+                    </div>
+                </div>
+            </div>
+            <button
+                class="confirm-btn w-full bg-gradient-to-r from-campus-green to-green-600 text-white py-3 px-4 rounded-xl font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                id="confirm-payment-btn">
+                <i class="fas fa-check-circle mr-2"></i> Confirm Payment
+            </button>
+            <button
+                class="back-btn w-full bg-gradient-to-r from-gray-400 to-gray-500 text-white py-2 px-4 rounded-xl mt-3 font-semibold hover:from-gray-500 hover:to-gray-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                id="payment-back-btn">
+                <i class="fas fa-arrow-left mr-2"></i> Back to Payment Methods
+            </button>
+        </section>
+        <!-- Confirmation Screen -->
+        <section id="confirmation-screen" class="p-5 hidden animate-slide-in">
+            <div class="text-center mb-5">
+                <div
+                    class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3 shadow-md animate-tada">
+                    <i class="fas fa-check text-green-600 text-3xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-green-600 animate-fade-in">Order Confirmed!</h2>
+                <p class="text-sm text-gray-600 mt-1">Thank you for your order</p>
+            </div>
+            <ul id="confirmation-list"
+                class="mb-5 p-4 bg-gray-100 rounded-xl shadow-inner max-h-60 overflow-y-auto custom-scrollbar">
+                <!-- Ordered items inserted by JS -->
+            </ul>
+            <div class="ready-time font-bold text-center mb-5 py-3 bg-gradient-to-r from-yellow-100 to-yellow-200 rounded-xl shadow-sm border border-yellow-200"
+                id="ready-time">Ready in 15 minutes</div>
+            <!-- Receipt Section -->
+            <div class="receipt-container hidden" id="receipt">
+                <div class="receipt-header">
+                    <h2>CanteenExpress</h2>
+                    <p>DIGITAL ORDER RECEIPT</p>
+                    <p id="receipt-date"></p>
+                    <p>ORDER #<span id="order-number"></span></p>
+                    <p>REF #<span id="reference-number"></span></p>
+                </div>
+                <div id="receipt-items">
+                    <!-- Receipt items inserted by JS -->
+                </div>
+                <div class="receipt-total">
+                    <span>TOTAL:</span>
+                    <span id="receipt-total-amount">₱ 0.00</span>
+                </div>
+                <div class="receipt-barcode">
+                    <div class="barcode"></div>
+                </div>
+                <div class="receipt-footer">
+                    <p>Thank you for your order!</p>
+                    <p>www.canteenexpress.com</p>
+                    <p class="mt-2">* This is a digital receipt *</p>
+                </div>
+            </div>
+            <button
+                class="print-receipt-btn w-full bg-gradient-to-r from-campus-blue to-blue-600 text-white py-3 px-4 rounded-xl font-semibold hover:from-blue-600 hover:to-blue-700 transition-all duration-300 mb-3 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                id="print-receipt-btn">
+                <i class="fas fa-receipt mr-2"></i> Print Receipt
+            </button>
+            <button
+                class="done-btn w-full bg-gradient-to-r from-campus-green to-green-600 text-white py-2 px-4 rounded-xl font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                id="done-btn">
+                <i class="fas fa-home mr-2"></i> Back to Home
+            </button>
+        </section>
+    </div>
+    <script>
+        // Data for menu items
+        const menuItems = [
+            {
+                id: 1,
+                name: "Burger",
+                price: 25.00,
+                image: "https://www.allrecipes.com/thmb/5JVfA7MxfTUPfRerQMdF-nGKsLY=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/25473-the-perfect-basic-burger-DDMFS-4x3-56eaba3833fd4a26a82755bcd0be0c54.jpg" // pizza image
+            },
+            {
+                id: 2,
+                name: "Mee Goreng",
+                price: 35.00,
+                image: "https://img.taste.com.au/LXB87LQI/w1200-h900-cfill-q80/taste/2010/01/javanese-mee-goreng-recipe-208572-2.jpg" // salad image
+            },
+            {
+                id: 3,
+                name: "Iced Tea",
+                price: 40.00,
+                image: "https://www.thespruceeats.com/thmb/jk3sZ3Jtq2WPnd31DrB-FR1qfs0=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/summer-peach-tea-cocktail-recipe-761506-hero-01-f949acc1ed22404da03ce72648412bcf.jpg" // burger image
+            },
+            {
+                id: 4,
+                name: "Sandwich",
+                price: 30.00,
+                image: "https://indianakitchen.com/wp-content/uploads/2015/03/Ham-Sandwich.jpg" // pasta image
+            },
+            {
+                id: 5,
+                name: "Bread",
+                price: 15.00,
+                image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSubCrtlfsjZJLisFwDae9c3OIhHjA6DGQjkw&s" // sandwich image
+            },
+            {
+                id: 6,
+                name: "Fried Rice",
+                price: 25.00,
+                image: "https://lifeloveandgoodfood.com/wp-content/uploads/2023/03/chicken_fried_rice00032a-1200x1200-1.jpg" // fries image
+            },
+            {
+                id: 7,
+                name: "Toron",
+                price: 20.00,
+                image: "https://media-cdn.tripadvisor.com/media/photo-s/12/2d/84/95/toron-2.jpg" // fries image
+            },
+            {
+                id: 8,
+                name: "Hotdog with Sandwich",
+                price: 26.00,
+                image: "https://recipe1.ezmember.co.kr/cache/recipe/2017/03/12/4d76f7d547aa5c81b3912fae01da74c11.jpg" // fries image
+            },
+            {
+                id: 9,
+                name: "SoftDrinks",
+                price: 20.00,
+                image: "https://t4.ftcdn.net/jpg/03/49/80/15/360_F_349801592_MX0ZnIl6pXNQH4srBoJEhJCSxlhUTDpf.jpg" // fries image
+            }
+        ];
+        // Cart object: key = item id, value = quantity
+        let cart = {};
+        let selectedPaymentMethod = '';
+        let currentOrderReference = '';
+        let currentOrderNumber = '';
+        // Cached DOM elements
+        const menuScreen = document.getElementById('menu-screen');
+        const cartScreen = document.getElementById('cart-screen');
+        const paymentMethodScreen = document.getElementById('payment-method-screen');
+        const paymentScreen = document.getElementById('payment-screen');
+        const confirmationScreen = document.getElementById('confirmation-screen');
+        const searchInput = document.getElementById('search-input');
+        const menuList = document.getElementById('menu-list');
+        const viewCartBtn = document.getElementById('view-cart-btn');
+        const cartCount = document.getElementById('cart-count');
+        const cartList = document.getElementById('cart-list');
+        const cartTotal = document.getElementById('cart-total');
+        const payNowBtn = document.getElementById('pay-now-btn');
+        const cartBackBtn = document.getElementById('cart-back-btn');
+        const paymentOptions = document.querySelectorAll('.payment-option');
+        const continuePaymentBtn = document.getElementById('continue-payment-btn');
+        const paymentMethodBackBtn = document.getElementById('payment-method-back-btn');
+        const gcashPayment = document.getElementById('gcash-payment');
+        const cashPayment = document.getElementById('cash-payment');
+        const paymentTitle = document.getElementById('payment-title');
+        const cashAmount = document.getElementById('cash-amount');
+        const gcashReferenceInput = document.getElementById('gcash-reference');
+        const confirmPaymentBtn = document.getElementById('confirm-payment-btn');
+        const paymentBackBtn = document.getElementById('payment-back-btn');
+        const confirmationList = document.getElementById('confirmation-list');
+        const readyTime = document.getElementById('ready-time');
+        const printReceiptBtn = document.getElementById('print-receipt-btn');
+        const doneBtn = document.getElementById('done-btn');
+        const receipt = document.getElementById('receipt');
+        const receiptDate = document.getElementById('receipt-date');
+        const orderNumber = document.getElementById('order-number');
+        const referenceNumber = document.getElementById('reference-number');
+        const receiptItems = document.getElementById('receipt-items');
+        const receiptTotalAmount = document.getElementById('receipt-total-amount');
+        // Generate a random order number
+        function generateOrderNumber() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = '';
+            for (let i = 0; i < 8; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+        // Generate a random reference number
+        function generateReferenceNumber() {
+            const chars = '0123456789';
+            let result = '';
+            for (let i = 0; i < 10; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+        // Filter menu items based on search query
+        function filterMenuItems(query) {
+            if (!query) return menuItems;
+            return menuItems.filter(item =>
+                item.name.toLowerCase().includes(query.toLowerCase())
+            );
+        }
+        // Initialize menu screen
+        function renderMenu(filteredItems = null) {
+            menuList.innerHTML = '';
+            const itemsToRender = filteredItems || menuItems;
+            if (itemsToRender.length === 0) {
+                const emptyMsg = document.createElement('li');
+                emptyMsg.className = 'text-center text-gray-500 py-4 animate-pulse';
+                emptyMsg.textContent = 'No items found.';
+                menuList.appendChild(emptyMsg);
+                return;
+            }
+            itemsToRender.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-300 transform hover:-translate-y-1';
+                const img = document.createElement('img');
+                img.src = item.image;
+                img.alt = item.name;
+                img.className = 'w-16 h-16 object-cover rounded-lg shadow';
+                const infoDiv = document.createElement('div');
+                infoDiv.className = 'flex-1 mx-4';
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'font-semibold text-gray-800';
+                nameDiv.textContent = item.name;
+                const priceDiv = document.createElement('div');
+                priceDiv.className = 'text-green-600 font-semibold';
+                priceDiv.textContent = `₱ ${item.price.toFixed(2)}`;
+                infoDiv.appendChild(nameDiv);
+                infoDiv.appendChild(priceDiv);
+                const addBtn = document.createElement('button');
+                addBtn.className = 'bg-gradient-to-r from-campus-green to-green-600 text-white w-10 h-10 rounded-full flex items-center justify-center hover:from-green-600 hover:to-green-700 transition-all duration-300 shadow-md hover:shadow-lg';
+                addBtn.innerHTML = '<i class="fas fa-plus"></i>';
+                addBtn.title = `Add ${item.name} to cart`;
+                addBtn.addEventListener('click', () => {
+                    addToCart(item.id);
+                });
+                li.appendChild(img);
+                li.appendChild(infoDiv);
+                li.appendChild(addBtn);
+                menuList.appendChild(li);
+            });
+        }
+        // Add item to cart
+        function addToCart(itemId) {
+            if (cart[itemId]) {
+                cart[itemId]++;
+            } else {
+                cart[itemId] = 1;
+            }
+            updateCartCount();
+            // Show a quick confirmation
+            const item = menuItems.find(i => i.id === itemId);
+            if (item) {
+                const toast = document.createElement('div');
+                toast.className = 'fixed bottom-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg animate-fade-in z-50';
+                toast.innerHTML = `<i class="fas fa-check-circle mr-2"></i> Added ₱{item.name} to cart!`;
+                document.body.appendChild(toast);
+                setTimeout(() => {
+                    toast.classList.add('opacity-0');
+                    setTimeout(() => {
+                        document.body.removeChild(toast);
+                    }, 300);
+                }, 2000);
+            }
+        }
+        // Update cart count on "View Cart" button
+        function updateCartCount() {
+            const totalCount = Object.values(cart).reduce((a, b) => a + b, 0);
+            cartCount.textContent = totalCount;
+            // Add animation to cart count when it changes
+            cartCount.classList.add('animate-tada');
+            setTimeout(() => {
+                cartCount.classList.remove('animate-tada');
+            }, 1000);
+        }
+        // Render cart screen
+        function renderCart() {
+            cartList.innerHTML = '';
+            const cartEntries = Object.entries(cart);
+            if (cartEntries.length === 0) {
+                const emptyMsg = document.createElement('p');
+                emptyMsg.className = 'text-center text-gray-500 py-4 animate-pulse';
+                emptyMsg.textContent = 'Your cart is empty.';
+                cartList.appendChild(emptyMsg);
+                payNowBtn.disabled = true;
+                cartTotal.textContent = 'Total: ₱ 0.00';
+                return;
+            }
+            let totalPrice = 0;
+            cartEntries.forEach(([id, qty]) => {
+                const item = menuItems.find(i => i.id === parseInt(id));
+                if (!item) return;
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center py-3 border-b border-gray-200 animate-fade-in';
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'font-semibold text-gray-800';
+                nameSpan.textContent = item.name;
+                const qtySpan = document.createElement('span');
+                qtySpan.className = 'text-gray-500 ml-2';
+                qtySpan.textContent = `${qty}`;
+                const priceSpan = document.createElement('span');
+                priceSpan.className = 'text-green-600 font-semibold';
+                const itemTotal = item.price * qty;
+                priceSpan.textContent = `₱ ${itemTotal.toFixed(2)}`;
+                totalPrice += itemTotal;
+                const leftDiv = document.createElement('div');
+                leftDiv.appendChild(nameSpan);
+                leftDiv.appendChild(qtySpan);
+                li.appendChild(leftDiv);
+                li.appendChild(priceSpan);
+                cartList.appendChild(li);
+            });
+            cartTotal.textContent = `Total: ₱${totalPrice.toFixed(2)}`;
+            payNowBtn.disabled = false;
+        }
+        // Show a screen and hide others
+        function showScreen(screen) {
+            menuScreen.classList.add('hidden');
+            cartScreen.classList.add('hidden');
+            paymentMethodScreen.classList.add('hidden');
+            paymentScreen.classList.add('hidden');
+            confirmationScreen.classList.add('hidden');
+            screen.classList.remove('hidden');
+            screen.classList.add('animate-fade-in');
+        }
+        // Render confirmation screen
+        function renderConfirmation() {
+            confirmationList.innerHTML = '';
+            const cartEntries = Object.entries(cart);
+            let totalPrice = 0;
+            cartEntries.forEach(([id, qty]) => {
+                const item = menuItems.find(i => i.id === parseInt(id));
+                if (!item) return;
+                const li = document.createElement('li');
+                li.className = 'flex justify-between py-2 border-b border-gray-200 animate-fade-in';
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = `${item.name} x${qty}`;
+                const priceSpan = document.createElement('span');
+                const itemTotal = item.price * qty;
+                priceSpan.textContent = `₱${itemTotal.toFixed(2)}`;
+                totalPrice += itemTotal;
+                li.appendChild(nameSpan);
+                li.appendChild(priceSpan);
+                confirmationList.appendChild(li);
+            });
+            // Add total row
+            const totalLi = document.createElement('li');
+            totalLi.className = 'flex justify-between py-2 font-bold mt-2 animate-fade-in';
+            totalLi.innerHTML = '<span>TOTAL:</span><span> ₱' + totalPrice.toFixed(2) + '</span>';
+            confirmationList.appendChild(totalLi);
+            // Estimated ready time: 15 minutes from now
+            const now = new Date();
+            const readyDate = new Date(now.getTime() + 15 * 60000);
+            const hours = readyDate.getHours().toString().padStart(2, '0');
+            const minutes = readyDate.getMinutes().toString().padStart(2, '0');
+            readyTime.textContent = `Ready in 15 minutes (approx. ${hours}:${minutes})`;
+            // Update receipt
+            updateReceipt(totalPrice);
+        }
+        // Update receipt content
+        function updateReceipt(totalPrice) {
+            // Set receipt date and order number
+            const now = new Date();
+            receiptDate.textContent = now.toLocaleDateString() + ' ' + now.toLocaleTimeString();
+            orderNumber.textContent = currentOrderNumber;
+            // Set reference number
+            if (selectedPaymentMethod === 'gcash') {
+                referenceNumber.textContent = gcashReferenceInput.value || 'N/A';
+            } else {
+                referenceNumber.textContent = currentOrderReference;
+            }
+            // Add items to receipt
+            receiptItems.innerHTML = '';
+            const cartEntries = Object.entries(cart);
+            cartEntries.forEach(([id, qty]) => {
+                const item = menuItems.find(i => i.id === parseInt(id));
+                if (!item) return;
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'receipt-item';
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = `${item.name} x${qty}`;
+                const priceSpan = document.createElement('span');
+                const itemTotal = item.price * qty;
+                priceSpan.textContent = `₱${itemTotal.toFixed(2)}`;
+                itemDiv.appendChild(nameSpan);
+                itemDiv.appendChild(priceSpan);
+                receiptItems.appendChild(itemDiv);
+            });
+            // Update receipt total
+            receiptTotalAmount.textContent = `₱${totalPrice.toFixed(2)}`;
+        }
+        // Print receipt
+        function printReceipt() {
+            receipt.classList.remove('hidden');
+            // Create a print-friendly version
+            const printContent = receipt.innerHTML;
+            const originalContent = document.body.innerHTML;
+            document.body.innerHTML = printContent;
+            window.print();
+            document.body.innerHTML = originalContent;
+            // Reinitialize event listeners
+            initEventListeners();
+            receipt.classList.add('hidden');
+        }
+        // Clear cart
+        function clearCart() {
+            cart = {};
+            updateCartCount();
+            // Generate new order and reference numbers for next order
+            currentOrderNumber = generateOrderNumber();
+            currentOrderReference = generateReferenceNumber();
+        }
+        // Initialize event listeners
+        function initEventListeners() {
+            // Search functionality
+            searchInput.addEventListener('input', () => {
+                const query = searchInput.value.trim();
+                const filteredItems = filterMenuItems(query);
+                renderMenu(filteredItems);
+            });
+            // View cart button
+            viewCartBtn.addEventListener('click', () => {
+                renderCart();
+                showScreen(cartScreen);
+            });
+            // Cart back button
+            cartBackBtn.addEventListener('click', () => {
+                showScreen(menuScreen);
+            });
+            // Pay now button
+            payNowBtn.addEventListener('click', () => {
+                showScreen(paymentMethodScreen);
+            });
+            // Payment method selection
+            paymentOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    // Remove selected class from all options
+                    paymentOptions.forEach(opt => {
+                        opt.classList.remove('selected', 'border-green-500', 'bg-green-50');
+                        opt.classList.add('border-gray-200');
+                    });
+                    // Add selected class to clicked option
+                    option.classList.add('selected', 'border-green-500', 'bg-green-50');
+                    option.classList.remove('border-gray-200');
+                    // Enable continue button
+                    continuePaymentBtn.disabled = false;
+                    // Set selected payment method
+                    selectedPaymentMethod = option.dataset.method;
+                });
+            });
+            // Payment method back button
+            paymentMethodBackBtn.addEventListener('click', () => {
+                showScreen(cartScreen);
+            });
+            // Continue to payment button
+            continuePaymentBtn.addEventListener('click', () => {
+                showScreen(paymentScreen);
+                // Show appropriate payment form
+                if (selectedPaymentMethod === 'gcash') {
+                    gcashPayment.classList.remove('hidden');
+                    cashPayment.classList.add('hidden');
+                    paymentTitle.textContent = 'GCASH Payment';
+                    paymentTitle.innerHTML = '<i class="fas fa-mobile-alt text-campus-purple mr-2"></i> GCASH Payment';
+                } else if (selectedPaymentMethod === 'cash') {
+                    cashPayment.classList.remove('hidden');
+                    gcashPayment.classList.add('hidden');
+                    paymentTitle.textContent = 'Cash Payment';
+                    paymentTitle.innerHTML = '<i class="fas fa-money-bill-wave text-campus-green mr-2"></i> Cash Payment';
+                    // Update cash amount
+                    const total = Object.entries(cart).reduce((total, [id, qty]) => {
+                        const item = menuItems.find(i => i.id === parseInt(id));
+                        return total + (item ? item.price * qty : 0);
+                    }, 0);
+                    cashAmount.textContent = `₱${total.toFixed(2)}`;
+                }
+            });
+            // Payment back button
+            paymentBackBtn.addEventListener('click', () => {
+                showScreen(paymentMethodScreen);
+            });
+            // Confirm payment button
+            confirmPaymentBtn.addEventListener('click', () => {
+                renderConfirmation();
+                showScreen(confirmationScreen);
+                receipt.classList.remove('hidden');
+            });
+            // Print receipt button
+            printReceiptBtn.addEventListener('click', printReceipt);
+            // Done button
+            doneBtn.addEventListener('click', () => {
+                clearCart();
+                showScreen(menuScreen);
+                receipt.classList.add('hidden');
+            });
+        }
+        // Initialize app
+        function initApp() {
+            // Generate initial order and reference numbers
+            currentOrderNumber = generateOrderNumber();
+            currentOrderReference = generateReferenceNumber();
+            renderMenu();
+            updateCartCount();
+            showScreen(menuScreen);
+            initEventListeners();
+        }
+        // Start the app
+        initApp();
+    </script>
+</body>
+</html>
